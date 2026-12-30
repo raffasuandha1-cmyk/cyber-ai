@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050914">
+<title>CYBER AI V2</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#050914;color:#eafaff;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:18px;background:#091426;
+ border-bottom:1px solid #087d9c;
+ display:flex;align-items:center;justify-content:space-between;
+}
+.logo{font-size:21px;font-weight:bold;color:#25dfff}
+.logo span{color:white}
+.status{font-size:11px;color:#45e9a8}
+main{max-width:800px;margin:auto;padding:15px}
+.hero{text-align:center;padding:22px 8px}
+.core{
+ width:85px;height:85px;border-radius:50%;
+ margin:auto;display:grid;place-items:center;
+ font-size:38px;color:#43eaff;
+ border:2px solid #1dc9f2;
+ box-shadow:0 0 25px #087d9c;
+ animation:pulse 2s infinite;
+}
+@keyframes pulse{
+ 50%{box-shadow:0 0 35px #13d9ff,0 0 65px #075c91}
+}
+h2{color:#45ddff;margin-bottom:7px}
+.sub{color:#8ba8bb;font-size:13px}
+.panel{
+ background:#0a1627;border:1px solid #16415c;
+ border-radius:15px;padding:14px;margin-top:15px;
+}
+#chat{
+ height:48vh;min-height:260px;max-height:480px;
+ overflow-y:auto;display:flex;flex-direction:column;gap:12px;
+}
+.msg{
+ max-width:88%;padding:12px 14px;border-radius:13px;
+ line-height:1.5;font-size:14px;white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+.user{align-self:flex-end;background:#075b79}
+.ai{align-self:flex-start;background:#14283b;border:1px solid #17617b}
+.inputrow{display:flex;gap:8px;margin-top:12px}
+input{
+ min-width:0;flex:1;background:#06101e;
+ color:white;border:1px solid #17617b;
+ border-radius:10px;padding:14px;outline:none;
+}
+button{
+ background:#087f9f;color:white;border:0;
+ border-radius:10px;padding:12px 15px;
+ font-weight:bold;cursor:pointer;
+}
+button:active{transform:scale(.96)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools button{background:#12283b;border:1px solid #17617b}
+.settings input{width:100%;margin:8px 0}
+.small{font-size:11px;color:#8097a8}
+footer{text-align:center;color:#718b9d;padding:20px;font-size:11px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">CYBER<span> AI</span></div>
+ <div class="status">● SYSTEM READY</div>
+</header>
+
+<main>
+ <section class="hero">
+  <div class="core">✦</div>
+  <h2>ASK ANYTHING</h2>
+  <div class="sub">YOUR INTELLIGENT AI ASSISTANT</div>
+ </section>
+
+ <section class="panel">
+  <div id="chat">
+   <div class="msg ai">
+    Halo! Saya CYBER AI.
+    Silakan tanyakan sesuatu untuk memulai percakapan.
+   </div>
+  </div>
+
+  <div class="inputrow">
+   <input id="message" placeholder="Tanyakan apa saja..." autocomplete="off">
+   <button id="send">KIRIM</button>
+  </div>
+
+  <div class="tools">
+   <button id="newChat">＋ Chat Baru</button>
+   <button id="copy">Salin Jawaban</button>
+   <button id="sound">Suara: ON</button>
+  </div>
+ </section>
+
+ <section class="panel settings">
+  <h3>⚙ PENGATURAN AI</h3>
+  <input id="apiUrl" placeholder="Alamat backend AI">
+  <button id="save">SIMPAN KONEKSI</button>
+  <p class="small" id="connection">
+   Backend belum dikonfigurasi.
+  </p>
+ </section>
+</main>
+
+<footer>CYBER AI V2 • FUTURISTIC INTELLIGENCE</footer>
+
+<script>
+const chat=document.getElementById("chat");
+const message=document.getElementById("message");
+const apiUrl=document.getElementById("apiUrl");
+const connection=document.getElementById("connection");
+
+let history=[];
+let lastAnswer="";
+let soundOn=true;
+
+apiUrl.value=localStorage.getItem("cyber_url")||"";
+
+function beep(){
+ if(!soundOn)return;
+ try{
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.connect(gain);gain.connect(ctx.destination);
+  osc.frequency.value=650;
+  gain.gain.value=.035;
+  osc.start();
+  osc.stop(ctx.currentTime+.09);
+  osc.onended=()=>ctx.close();
+ }catch(e){}
+}
+
+function addMessage(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+document.getElementById("save").onclick=()=>{
+ const url=apiUrl.value.trim();
+ if(!url.startsWith("https://")&&!url.startsWith("http://")){
+  connection.textContent="Masukkan alamat backend yang valid.";
+  return;
+ }
+ localStorage.setItem("cyber_url",url);
+ connection.textContent="Alamat backend tersimpan.";
+ beep();
+};
+
+document.getElementById("sound").onclick=()=>{
+ soundOn=!soundOn;
+ document.getElementById("sound").textContent=
+ "Suara: "+(soundOn?"ON":"OFF");
+ beep();
+};
+
+document.getElementById("newChat").onclick=()=>{
+ history=[];
+ lastAnswer="";
+ chat.innerHTML="";
+ addMessage("Chat baru dimulai. Ada yang ingin ditanyakan?","ai");
+ beep();
+};
+
+document.getElementById("copy").onclick=async()=>{
+ if(!lastAnswer)return alert("Belum ada jawaban.");
+ try{
+  await navigator.clipboard.writeText(lastAnswer);
+  alert("Jawaban berhasil disalin.");
+ }catch(e){alert("Tidak dapat menyalin jawaban.");}
+};
+
+async function sendMessage(){
+ const text=message.value.trim();
+ if(!text)return;
+ const url=localStorage.getItem("cyber_url");
+
+ if(!url){
+  addMessage(text,"user");
+  addMessage("Atur alamat backend AI terlebih dahulu di Pengaturan AI.","ai");
+  message.value="";
+  return;
+ }
+
+ addMessage(text,"user");
+ message.value="";
+ history.push({role:"user",content:text});
+
+ const loading=document.createElement("div");
+ loading.className="msg ai";
+ loading.textContent="CYBER AI sedang berpikir...";
+ chat.appendChild(loading);
+
+ document.getElementById("send").disabled=true;
+
+ try{
+  const response=await fetch(url,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({messages:history})
+  });
+
+  if(!response.ok)throw new Error("HTTP "+response.status);
+
+  const data=await response.json();
+  if(typeof data.reply!=="string")throw new Error("Format jawaban tidak sesuai.");
+
+  lastAnswer=data.reply;
+  history.push({role:"assistant",content:data.reply});
+  loading.textContent=data.reply;
+  beep();
+
+ }catch(error){
+  loading.textContent="Koneksi AI gagal. Periksa backend dan koneksi internet.";
+  history.pop();
+ }finally{
+  document.getElementById("send").disabled=false;
+  chat.scrollTop=chat.scrollHeight;
+ }
+}
+
+document.getElementById("send").onclick=sendMessage;
+message.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
